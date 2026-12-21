@@ -64,7 +64,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 <nav id="nav"></nav>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithRedirect, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -138,7 +138,20 @@ const saveEx=e=>{const{id,...r}=e; setDoc(exRef(id),r).catch(err=>warn('No se pu
 const removeDay=id=>deleteDoc(dayRef(id)).catch(e=>warn('No se pudo borrar: '+e.message));
 const removeEx=id=>deleteDoc(exRef(id)).catch(e=>warn('No se pudo borrar: '+e.message));
 
-function login(){ signInWithRedirect(auth,new GoogleAuthProvider()); }
+async function login(){
+  const provider=new GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  try{
+    await signInWithPopup(auth,provider);
+  }catch(e){
+    // Si el navegador bloquea la ventana emergente, se usa la redirección como respaldo
+    if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){
+      return signInWithRedirect(auth,provider);
+    }
+    if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')
+      warn('No se pudo iniciar sesión ('+e.code+'). Revisa los dominios autorizados en Firebase.');
+  }
+}
 function logout(){ signOut(auth); }
 
 /* ---------- acciones ---------- */
